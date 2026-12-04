@@ -12,6 +12,7 @@ from app.services.emergency_plan import EmergencyPlanService
 from app.services.evacuation_drill import EvacuationDrillService
 from app.services.early_warning import EarlyWarningService
 from app.services.relocate_record import RelocateRecordService
+from app.services.protection_voucher import ProtectionVoucherService
 from app.services.geology_survey import GeologySurveyService
 from app.services.expert_review import ExpertReviewService
 from app.services.engineering_treat import EngineeringTreatService
@@ -32,6 +33,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "evacuation_drill": EvacuationDrillService(),
     "early_warning": EarlyWarningService(),
     "relocate_record": RelocateRecordService(),
+    "protection_voucher": ProtectionVoucherService(),
     "geology_survey": GeologySurveyService(),
     "expert_review": ExpertReviewService(),
     "engineering_treat": EngineeringTreatService(),

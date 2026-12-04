@@ -75,3 +75,29 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 搬迁完成恢复 × 隐患点保护交割（MV-632 场景）
+
+`避让搬迁` 与 `隐患点登记` 围绕同一批家庭单和同一笔《隐患点保护交割凭单》联动：
+
+- 种子批次 `MV-632`（搬迁档案 id=4，关联隐患点 `HP-25006`）含两张家庭单：
+  `HH-331` 已到并持有原回执 `AS-RCPT-331`（2026-12-03 16:42，阳光安置点）；
+  `HH-332` 仍在途中，无签收与真实安置去向。
+- 搬迁页对 MV-632 发起 `完成确认`（通用动作 `POST /api/relocate_record/4/actions {"action":"完成确认"}`
+  或专用 `POST /api/relocate_record/4/completion/confirm`）：只把已真实签收的家庭纳入确认范围，
+  生成确认 `QR-MV-632-01` 与凭单 `JG-MV-632-01`。
+- 确认按批次幂等：回包断开后回到工作台点“继续恢复确认”（`/completion/resume`，可复用同一
+  `request_id`），重复请求只认回先前一份确认的编号、结果与原确认时间，不重复生成确认/凭单。
+- 隐患点工作台用凭单办理 `保护交割`（`POST /api/hazard_point/6/handover` 或通用动作
+  `{"action":"保护交割"}`）：同一事务内更新凭单、隐患点`保护对象`和搬迁确认的交割状态；
+  只解除凭单`登记范围`内且有真实安置去向/回执的 `HH-331`，`HH-332` 继续`在册保护`并写明在途原因。
+- 凭单`登记范围`（住户、签收时间、安置地点）出具即冻结；后续 `HH-332` 补到
+  （`POST /api/relocate_record/4/families/HH-332/sign`）只更新家庭单并另开
+  `QR-MV-632-02` / `JG-MV-632-02`，原凭单登记内容不变；第二笔交割为累计投影，不会把
+  已由第一笔凭单解除的家庭改回在册。
+- 凭单清单：`GET /api/protection-vouchers?batch=MV-632`；保护责任总览：
+  `GET /api/hazard-points/protection-overview`；搬迁恢复视图：
+  `GET /api/relocate_record/4/completion`。
+- 前端在 `WorkbenchView` 中对 `relocate_record` / `hazard_point` 分别挂载
+  `RelocationWorkflowPanel.vue` 与 `HazardHandoverPanel.vue`，带 `mv632-confirm`、
+  `mv632-resume`、`handover-JG-MV-632-01`、`protection-object-HH-332` 等测试锚点。

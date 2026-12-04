@@ -29,3 +29,8 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 搬迁完成确认的客户端幂等请求号（回包丢失后“继续原申请”时复用）。
+    request_id: str | None = None
+    operator: str | None = None
+    # 隐患点保护交割时可指定凭单编号；缺省取该隐患点最近一笔待交割凭单。
+    voucher_no: str | None = None

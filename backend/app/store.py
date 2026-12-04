@@ -45,6 +45,28 @@ class Store:
             finally:
                 self.active.reset(token)
 
+    @contextmanager
+    def transaction(self, *modules):
+        """单连接多模块写事务：搬迁确认、交割凭单、隐患点责任在同一事务内提交，
+        保证“搬迁侧确认”和“隐患点交割”两边数据同时生效或同时不生效。
+
+        活动事务令牌形如 ``(db, None, {module: records})``，
+        与单模块 ``edit`` 的 ``(db, module, records)`` 区分。
+        """
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            snapshots = {name: self.read(db, name) for name in modules}
+            token = self.active.set((db, None, snapshots))
+            try:
+                yield db, snapshots
+                for name, records in snapshots.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
+            finally:
+                self.active.reset(token)
+
     @staticmethod
     def read(db, module):
         row = db.execute(
@@ -59,6 +81,9 @@ class Store:
         active = self.active.get()
         if active:
             db, current, records = active
+            if current is None:
+                # 多模块事务：records 是 {module: list} 快照字典
+                return records[module]
             return records if module == current else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
@@ -95,6 +120,7 @@ class Store:
         # Common foreign key field names used for cross-module linking
         foreign_key_fields = {
             "hazard_point": "隐患点编号",
+            "protection_voucher": "隐患点编号",
             "monitor_device": "关联隐患点",
             "displacement_data": "关联隐患点",
             "rainfall_record": "关联隐患点",

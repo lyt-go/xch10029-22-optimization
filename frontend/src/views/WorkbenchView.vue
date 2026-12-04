@@ -28,6 +28,16 @@
       </span>
     </p>
 
+    <RelocationWorkflowPanel
+      v-if="meta.key === 'relocate_record'"
+      :rows="rows"
+      @changed="reload"
+    />
+    <HazardHandoverPanel
+      v-else-if="meta.key === 'hazard_point'"
+      @changed="reload"
+    />
+
     <form class="filter-bar" @submit.prevent="reload">
       <label v-for="field in filterFields" :key="field" class="filter-item">
         <span>{{ field }}</span>
@@ -104,6 +114,8 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import RelocationWorkflowPanel from './RelocationWorkflowPanel.vue'
+import HazardHandoverPanel from './HazardHandoverPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
